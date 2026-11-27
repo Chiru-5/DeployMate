@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>DeployMate</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .form {
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex: 1;
+            padding: 10px;
+        }
+
+        button {
+            padding: 10px 15px;
+            cursor: pointer;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .completed {
+            text-decoration: line-through;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<h1>DeployMate Task Manager</h1>
+
+<p>
+    Automated CI/CD + Docker + AWS + Monitoring
+</p>
+
+<div class="form">
+
+    <input
+        id="taskInput"
+        placeholder="Enter a task"
+    >
+
+    <button onclick="addTask()">
+        Add
+    </button>
+
+</div>
+
+<ul id="taskList"></ul>
+
+<script>
+
+async function loadTasks() {
+
+    const response =
+        await fetch("/api/tasks");
+
+    const tasks =
+        await response.json();
+
+    const list =
+        document.getElementById("taskList");
+
+    list.innerHTML = "";
+
+    tasks.forEach(task => {
+
+        const li =
+            document.createElement("li");
+
+        const span =
+            document.createElement("span");
+
+        span.textContent = task.title;
+
+        if (task.completed) {
+            span.classList.add("completed");
+        }
+
+        const button =
+            document.createElement("button");
+
+        button.textContent =
+            task.completed
+                ? "Undo"
+                : "Complete";
+
+        button.onclick =
+            () => updateTask(
+                task.id,
+                !task.completed
+            );
+
+        const deleteButton =
+            document.createElement("button");
+
+        deleteButton.textContent = "Delete";
+
+        deleteButton.onclick =
+            () => deleteTask(task.id);
+
+        const actions =
+            document.createElement("div");
+
+        actions.appendChild(button);
+        actions.appendChild(deleteButton);
+
+        li.appendChild(span);
+        li.appendChild(actions);
+
+        list.appendChild(li);
+    });
+}
+
+
+async function addTask() {
+
+    const input =
+        document.getElementById("taskInput");
+
+    const title =
+        input.value.trim();
+
+    if (!title) {
+        return;
+    }
+
+    await fetch("/api/tasks", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type":
+                "application/json"
+        },
+
+        body: JSON.stringify({
+            title: title
+        })
+
+    });
+
+    input.value = "";
+
+    loadTasks();
+}
+
+
+async function updateTask(id, completed) {
+
+    await fetch(
+        `/api/tasks/${id}`,
+        {
+            method: "PUT",
+
+            headers: {
+                "Content-Type":
+                    "application/json"
+            },
+
+            body: JSON.stringify({
+                completed
+            })
+        }
+    );
+
+    loadTasks();
+}
+
+
+async function deleteTask(id) {
+
+    await fetch(
+        `/api/tasks/${id}`,
+        {
+            method: "DELETE"
+        }
+    );
+
+    loadTasks();
+}
+
+
+loadTasks();
+
+</script>
+
+</body>
+</html>
