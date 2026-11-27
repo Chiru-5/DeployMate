@@ -1,26 +1,21 @@
-pipeline {
 
+pipeline {
     agent any
 
     environment {
-
         IMAGE_NAME = "deploymate-app"
-
     }
 
     stages {
 
         stage("Checkout") {
-
             steps {
                 checkout scm
             }
         }
 
         stage("Install Dependencies") {
-
             steps {
-
                 sh """
                     python3 -m venv venv
                     venv/bin/pip install -r requirements.txt
@@ -29,19 +24,19 @@ pipeline {
         }
 
         stage("Run Tests") {
-
             steps {
-
                 sh """
-                    venv/bin/pytest
+                    echo "Checking application directory"
+                    ls -la app
+
+                    echo "Running tests"
+                    PYTHONPATH="$WORKSPACE" venv/bin/python -m pytest
                 """
             }
         }
 
         stage("Docker Build") {
-
             steps {
-
                 sh """
                     docker build \
                     -t ${IMAGE_NAME}:${BUILD_NUMBER} \
@@ -50,19 +45,15 @@ pipeline {
                 """
             }
         }
-
     }
 
     post {
-
         success {
-
-            echo "DeployMate CI pipeline completed successfully."
+            echo "DeployMate CI pipeline completed successfully!"
         }
 
         failure {
-
-            echo "DeployMate pipeline failed."
+            echo "DeployMate pipeline failed!"
         }
     }
 }
