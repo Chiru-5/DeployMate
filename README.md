@@ -196,4 +196,3 @@ GitHub: [Chiru-5](https://github.com/Chiru-5)
 
 ---
 
-*Built as an individual project to gain practical experience with CI/CD, Docker, AWS, and cloud monitoring.*
