@@ -71,6 +71,8 @@ pipeline {
                                 git pull origin main
                                 docker compose up -d --build
                                 docker compose ps
+                                echo "Cleaning unused Docker images..."
+                                docker image prune -af
                             '
                     '''
                 }
