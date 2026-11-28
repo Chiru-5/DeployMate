@@ -78,6 +78,28 @@ pipeline {
         }
     }
 
+
+    stage('Health Check') {
+    steps {
+        sh '''
+            echo "Checking application health..."
+
+            for i in {1..10}; do
+                if curl -f http://$EC2_HOST/health; then
+                    echo "Application is healthy!"
+                    exit 0
+                fi
+
+                echo "Application not ready. Retrying in 5 seconds..."
+                sleep 5
+            done
+
+            echo "Health check failed!"
+            exit 1
+        '''
+    }
+    }
+
     post {
         success {
             echo 'DeployMate CI/CD pipeline completed successfully!'
