@@ -71,6 +71,7 @@ pipeline {
                                 git pull origin main
                                 docker compose up -d --build
                                 docker compose ps
+
                                 echo "Cleaning unused Docker images..."
                                 docker image prune -af
                             '
@@ -103,11 +104,32 @@ pipeline {
 
     post {
         success {
-            echo 'DeployMate CI/CD pipeline completed successfully!'
+            echo '''
+            =====================================
+            DEPLOYMATE PIPELINE SUCCESSFUL!
+            =====================================
+            All stages completed successfully.
+            Application deployed and health check passed.
+            '''
+            echo "Build Number: ${env.BUILD_NUMBER}"
         }
 
         failure {
-            echo 'DeployMate pipeline failed!'
+            echo '''
+            =====================================
+            DEPLOYMATE PIPELINE FAILED!
+            =====================================
+            One or more stages failed.
+            Please check the Jenkins console output.
+            '''
+            echo "Failed Build Number: ${env.BUILD_NUMBER}"
+            echo "Build URL: ${env.BUILD_URL}"
+            echo "Build Result: ${currentBuild.currentResult}"
+        }
+
+        always {
+            echo "Pipeline execution finished."
+            echo "Final Status: ${currentBuild.currentResult}"
         }
     }
 }
