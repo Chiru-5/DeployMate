@@ -1,22 +1,32 @@
-import sqlite3
+
+from flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
 
 
-def get_db(database_path):
-    connection = sqlite3.connect(database_path)
-    connection.row_factory = sqlite3.Row
-    return connection
+class Task(db.Model):
+    __tablename__ = "tasks"
 
+    id = db.Column(
+        db.Integer,
+        primary_key=True,
+        autoincrement=True
+    )
 
-def init_db(database_path):
-    db = get_db(database_path)
+    title = db.Column(
+        db.String(255),
+        nullable=False
+    )
 
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS tasks (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            completed INTEGER DEFAULT 0
-        )
-    """)
+    completed = db.Column(
+        db.Boolean,
+        default=False,
+        nullable=False
+    )
 
-    db.commit()
-    db.close()
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "title": self.title,
+            "completed": self.completed
+        }

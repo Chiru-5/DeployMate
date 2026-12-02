@@ -1,18 +1,14 @@
-import sqlite3
 
 from flask import (
     jsonify,
     request,
-    render_template,
-    current_app
+    render_template
 )
 
-from .models import get_db, init_db
+from .models import db, Task
 
 
 def register_routes(app):
-
-    init_db(app.config["DATABASE"])
 
     @app.route("/")
     def home():
@@ -25,120 +21,77 @@ def register_routes(app):
             "service": "DeployMate"
         })
 
+    # GET: Retrieve all tasks
     @app.route("/api/tasks", methods=["GET"])
     def get_tasks():
 
-        db = get_db(app.config["DATABASE"])
-
-        tasks = db.execute("""
-            SELECT id, title, completed
-            FROM tasks
-            ORDER BY id DESC
-        """).fetchall()
-
-        db.close()
+        tasks = Task.query.order_by(
+            Task.id.desc()
+        ).all()
 
         return jsonify([
-            {
-                "id": task["id"],
-                "title": task["title"],
-                "completed": bool(task["completed"])
-            }
+            task.to_dict()
             for task in tasks
         ])
 
+    # POST: Create a new task
     @app.route("/api/tasks", methods=["POST"])
     def create_task():
 
         data = request.get_json()
 
-        if not data or not data.get("title"):
+        if not data or not isinstance(data.get("title"), str):
             return jsonify({
                 "error": "Title is required"
             }), 400
 
         title = data["title"].strip()
 
-        db = get_db(app.config["DATABASE"])
+        if not title:
+            return jsonify({
+                "error": "Title is required"
+            }), 400
 
-        cursor = db.execute(
-            """
-            INSERT INTO tasks (title)
-            VALUES (?)
-            """,
-            (title,)
-        )
+        task = Task(title=title)
 
-        db.commit()
+        db.session.add(task)
+        db.session.commit()
 
-        task_id = cursor.lastrowid
+        return jsonify(task.to_dict()), 201
 
-        db.close()
-
-        return jsonify({
-            "id": task_id,
-            "title": title,
-            "completed": False
-        }), 201
-
+    # PUT: Update task completion status
     @app.route("/api/tasks/<int:task_id>", methods=["PUT"])
     def update_task(task_id):
 
-        data = request.get_json()
+        task = db.session.get(Task, task_id)
 
-        completed = bool(
-            data.get("completed", False)
-        )
-
-        db = get_db(app.config["DATABASE"])
-
-        result = db.execute(
-            """
-            UPDATE tasks
-            SET completed = ?
-            WHERE id = ?
-            """,
-            (int(completed), task_id)
-        )
-
-        db.commit()
-
-        if result.rowcount == 0:
-            db.close()
-
+        if task is None:
             return jsonify({
                 "error": "Task not found"
             }), 404
 
-        db.close()
+        data = request.get_json(silent=True) or {}
+        task.completed = bool(data.get("completed", False))
+
+        db.session.commit()
 
         return jsonify({
             "message": "Task updated"
         })
 
+    # DELETE: Delete a task
     @app.route("/api/tasks/<int:task_id>", methods=["DELETE"])
     def delete_task(task_id):
 
-        db = get_db(app.config["DATABASE"])
+        task = db.session.get(Task, task_id)
 
-        result = db.execute(
-            """
-            DELETE FROM tasks
-            WHERE id = ?
-            """,
-            (task_id,)
-        )
-
-        db.commit()
-
-        if result.rowcount == 0:
-            db.close()
-
+        if task is None:
             return jsonify({
                 "error": "Task not found"
             }), 404
 
-        db.close()
+        db.session.delete(task)
+        db.session.commit()
 
         return jsonify({
             "message": "Task deleted"
