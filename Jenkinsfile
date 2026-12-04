@@ -4,7 +4,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = 'deploymate-app'
-        EC2_HOST = '32.192.181.195'
+        EC2_HOST = '35.153.39.155'
     }
 
     stages {
